@@ -1,0 +1,226 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/theme.dart';
+import '../announcements/announcements_page.dart';
+import '../webinars/webinar_card.dart';
+import '../webinars/webinars_data.dart';
+
+class HomePage extends ConsumerWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = Supabase.instance.client.auth.currentUser;
+    final name =
+        ((user?.userMetadata?['full_name'] as String?) ??
+                user?.email?.split('@').first ??
+                '')
+            .split(' ')
+            .first;
+    final scheme = Theme.of(context).colorScheme;
+    final webinars = ref.watch(webinarsProvider);
+    final announcements = ref.watch(announcementsProvider);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1100),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Salut $name 👋',
+                style: Theme.of(context).textTheme.headlineLarge,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Prêt à apprendre quelque chose de nouveau aujourd\'hui ?',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+              const SizedBox(height: 24),
+              const _HeroCard(),
+              const SizedBox(height: 32),
+              _SectionHeader(
+                title: 'Prochain webinaire',
+                onMore: () => context.go('/webinars'),
+              ),
+              const SizedBox(height: 14),
+              webinars.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (e, _) => Text('Erreur : $e'),
+                data: (all) {
+                  final next = all.where((w) => !w.isPast).toList();
+                  return next.isEmpty
+                      ? const _EmptyCard(
+                          icon: Icons.videocam_rounded,
+                          title: 'Aucun webinaire programmé',
+                          subtitle:
+                              'Les prochains événements apparaîtront ici.',
+                        )
+                      : WebinarCard(webinar: next.first);
+                },
+              ),
+              const SizedBox(height: 32),
+              _SectionHeader(
+                title: 'Dernières annonces',
+                onMore: () => context.go('/announcements'),
+              ),
+              const SizedBox(height: 14),
+              announcements.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (e, _) => Text('Erreur : $e'),
+                data: (list) => list.isEmpty
+                    ? const _EmptyCard(
+                        icon: Icons.campaign_rounded,
+                        title: 'Rien de nouveau pour le moment',
+                        subtitle:
+                            'Reste connecté, les annonces arrivent bientôt.',
+                      )
+                    : Column(
+                        children: [
+                          for (final a in list.take(3))
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: AnnouncementCard(item: a),
+                            ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final VoidCallback onMore;
+  const _SectionHeader({required this.title, required this.onMore});
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+      ),
+      TextButton(onPressed: onMore, child: const Text('Tout voir')),
+    ],
+  );
+}
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard();
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        gradient: AppColors.gradient,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withValues(alpha: 0.35),
+            blurRadius: 30,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Text(
+              'Nouveau',
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Découvre nos formations',
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(color: Colors.white),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Des parcours pratiques pour progresser à ton rythme.',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.9),
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () => context.go('/courses'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.primary,
+              minimumSize: const Size(180, 48),
+            ),
+            child: const Text('Voir le catalogue'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyCard extends StatelessWidget {
+  final IconData icon;
+  final String title, subtitle;
+  const _EmptyCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: AppColors.primary),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
