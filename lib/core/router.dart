@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:doxacademy/core/app_shell.dart';
 import 'package:doxacademy/features/announcements/announcements_page.dart';
+import 'package:doxacademy/features/community/community_page.dart';
+import 'package:doxacademy/features/community/post_detail_page.dart';
 import 'package:doxacademy/features/courses/course_detail_page.dart';
 import 'package:doxacademy/features/courses/courses_page.dart';
 import 'package:doxacademy/features/courses/lesson_page.dart';
@@ -60,6 +62,11 @@ final appRouter = GoRouter(
         GoRoute(
           path: '/announcements',
           builder: (_, __) => const AnnouncementsPage(),
+        ),
+        GoRoute(path: '/community', builder: (_, __) => const CommunityPage()),
+        GoRoute(
+          path: '/community/:id',
+          builder: (_, s) => PostDetailPage(postId: s.pathParameters['id']!),
         ),
       ],
     ),

@@ -24,3 +24,12 @@ String formatDay(DateTime d) =>
 String formatDayTime(DateTime d) => '${formatDay(d)} · ${formatTime(d)}';
 
 String monthShort(DateTime d) => _months[d.month - 1].replaceAll('.', '');
+
+String timeAgo(DateTime d) {
+  final diff = DateTime.now().difference(d);
+  if (diff.inMinutes < 1) return 'à l\'instant';
+  if (diff.inMinutes < 60) return 'il y a ${diff.inMinutes} min';
+  if (diff.inHours < 24) return 'il y a ${diff.inHours} h';
+  if (diff.inDays < 7) return 'il y a ${diff.inDays} j';
+  return formatDay(d);
+}
