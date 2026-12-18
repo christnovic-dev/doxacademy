@@ -1,4 +1,5 @@
 import 'package:doxacademy/core/animations.dart';
+import 'package:doxacademy/features/admin/admin_requests.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -38,6 +39,7 @@ class AdminPage extends StatelessWidget {
                 tabAlignment: TabAlignment.start,
                 tabs: [
                   Tab(text: 'Tableau de bord'),
+                  Tab(text: 'Demandes'),
                   Tab(text: 'Formations'),
                   Tab(text: 'Webinaires'),
                   Tab(text: 'Annonces'),
@@ -50,6 +52,7 @@ class AdminPage extends StatelessWidget {
                 children: [
                   _DashboardTab(),
                   AdminCoursesTab(),
+                  AdminRequestsTab(),
                   AdminWebinarsTab(),
                   AdminAnnouncementsTab(),
                   _ModerationTab(),
