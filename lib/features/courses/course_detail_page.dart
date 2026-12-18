@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme.dart';
 import 'courses_data.dart';
+import 'registration_dialog.dart';
 
 class CourseDetailPage extends ConsumerWidget {
   final String courseId;
@@ -31,6 +33,7 @@ class CourseDetailPage extends ConsumerWidget {
       courseId,
     );
     final done = ref.watch(completedProvider).value ?? <String>{};
+    final status = ref.watch(myRequestsProvider).value?[courseId];
     final scheme = Theme.of(context).colorScheme;
 
     return courseA.when(
@@ -40,29 +43,48 @@ class CourseDetailPage extends ConsumerWidget {
         final doneCount = outline.where((l) => done.contains(l.id)).length;
         final progress = outline.isEmpty ? 0.0 : doneCount / outline.length;
 
-        Widget action;
-        if (enrolled && outline.isNotEmpty) {
-          final next = outline.firstWhere(
-            (l) => !done.contains(l.id),
-            orElse: () => outline.first,
-          );
-          action = FilledButton.icon(
-            onPressed: () =>
-                context.go('/courses/$courseId/lessons/${next.id}'),
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: Text(doneCount == 0 ? 'Commencer' : 'Continuer'),
-          );
+        Widget? action;
+        Widget? note;
+        if (enrolled) {
+          if (outline.isNotEmpty) {
+            final next = outline.firstWhere(
+              (l) => !done.contains(l.id),
+              orElse: () => outline.first,
+            );
+            action = FilledButton.icon(
+              onPressed: () =>
+                  context.go('/courses/$courseId/lessons/${next.id}'),
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(doneCount == 0 ? 'Commencer' : 'Continuer'),
+            );
+          }
         } else if (course.isFree) {
           action = FilledButton(
             onPressed: () => _enroll(context, ref),
             child: const Text('S\'inscrire gratuitement'),
           );
-        } else {
-          action = FilledButton(
-            onPressed: () =>
-                _snack(context, 'Le paiement arrive à la prochaine étape 🙂'),
-            child: Text('Acheter · ${course.priceLabel}'),
+        } else if (status == 'pending') {
+          action = const FilledButton(
+            onPressed: null,
+            child: Text('Demande en attente de validation'),
           );
+          note = TextButton.icon(
+            onPressed: () => showRegistrationDialog(context, course),
+            icon: const Icon(Icons.chat_rounded, size: 18),
+            label: const Text('Renvoyer le message WhatsApp'),
+          );
+        } else {
+          action = FilledButton.icon(
+            onPressed: () => showRegistrationDialog(context, course),
+            icon: const Icon(Icons.how_to_reg_rounded),
+            label: Text('S\'inscrire · ${course.priceLabel}'),
+          );
+          if (status == 'rejected') {
+            note = Text(
+              'Ta dernière demande n\'a pas été validée. Tu peux en refaire une.',
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            );
+          }
         }
 
         return SingleChildScrollView(
@@ -107,8 +129,12 @@ class CourseDetailPage extends ConsumerWidget {
                       height: 1.5,
                     ),
                   ),
+                  if (course.isLive) ...[
+                    const SizedBox(height: 20),
+                    _LiveCard(course: course, enrolled: enrolled),
+                  ],
                   const SizedBox(height: 20),
-                  if (enrolled) ...[
+                  if (enrolled && outline.isNotEmpty) ...[
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: TweenAnimationBuilder<double>(
@@ -126,38 +152,132 @@ class CourseDetailPage extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                   ],
-                  SizedBox(width: 280, child: action),
-                  const SizedBox(height: 32),
-                  Text(
-                    'Programme',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 14),
-                  for (final l in outline)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: _LessonTile(
-                        lesson: l,
-                        done: done.contains(l.id),
-                        unlocked: enrolled || l.isFreePreview,
-                        onTap: () {
-                          if (enrolled || l.isFreePreview) {
-                            context.go('/courses/$courseId/lessons/${l.id}');
-                          } else {
-                            _snack(
-                              context,
-                              'Inscris-toi pour accéder à cette leçon.',
-                            );
-                          }
-                        },
-                      ),
+                  if (enrolled && outline.isEmpty)
+                    const StatusLine(text: 'Tu es inscrit à cette formation ✓'),
+                  if (action != null) SizedBox(width: 320, child: action),
+                  if (note != null) ...[const SizedBox(height: 8), note],
+                  if (outline.isNotEmpty) ...[
+                    const SizedBox(height: 32),
+                    Text(
+                      'Programme',
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
+                    const SizedBox(height: 14),
+                    for (final l in outline)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _LessonTile(
+                          lesson: l,
+                          done: done.contains(l.id),
+                          unlocked: enrolled || l.isFreePreview,
+                          onTap: () {
+                            if (enrolled || l.isFreePreview) {
+                              context.go('/courses/$courseId/lessons/${l.id}');
+                            } else {
+                              _snack(
+                                context,
+                                'Inscris-toi pour accéder à cette leçon.',
+                              );
+                            }
+                          },
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class StatusLine extends StatelessWidget {
+  final String text;
+  const StatusLine({super.key, required this.text});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(
+      text,
+      style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w700),
+    ),
+  );
+}
+
+class _LiveCard extends ConsumerWidget {
+  final Course course;
+  final bool enrolled;
+  const _LiveCard({required this.course, required this.enrolled});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final meet = enrolled ? ref.watch(meetUrlProvider(course.id)).value : null;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.red.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(Icons.videocam_rounded, color: Colors.red),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Formation en direct sur Google Meet',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  if (course.scheduleText != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      course.scheduleText!,
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  if (!enrolled)
+                    Text(
+                      'Le lien Google Meet est réservé aux inscrits.',
+                      style: TextStyle(color: muted),
+                    )
+                  else if (meet != null && meet.isNotEmpty)
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(260, 48),
+                      ),
+                      onPressed: () => launchUrl(
+                        Uri.parse(meet),
+                        webOnlyWindowName: '_blank',
+                      ),
+                      icon: const Icon(Icons.video_call_rounded),
+                      label: const Text('Rejoindre la session Meet'),
+                    )
+                  else
+                    Text(
+                      'Le lien sera communiqué bientôt.',
+                      style: TextStyle(color: muted),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -123,6 +123,7 @@ class AdminWebinarsTab extends ConsumerWidget {
 // ---------- Annonces ----------
 const _announcementFields = [
   FieldSpec('title', 'Titre', required: true),
+  FieldSpec('image_url', 'Affiche (image)', kind: FieldKind.image),
   FieldSpec('body', 'Message', lines: 5),
 ];
 
@@ -138,13 +139,16 @@ class AdminAnnouncementsTab extends ConsumerWidget {
       context,
       title: a == null ? 'Nouvelle annonce' : 'Modifier l\'annonce',
       fields: _announcementFields,
-      initial: a == null ? {} : {'title': a.title, 'body': a.body},
+      initial: a == null
+          ? {}
+          : {'title': a.title, 'body': a.body, 'image_url': a.imageUrl},
     );
     if (v == null || !context.mounted) return;
     await guarded(context, () async {
       final data = <String, dynamic>{
         'title': v['title'],
         'body': nn(v['body']),
+        'image_url': v['image_url'],
       };
       if (a == null) {
         await sb.from('announcements').insert(data);
@@ -186,10 +190,20 @@ class AdminAnnouncementsTab extends ConsumerWidget {
                 children: [
                   for (final a in list)
                     AdminTile(
-                      leading: const Icon(
-                        Icons.campaign_rounded,
-                        color: AppColors.primary,
-                      ),
+                      leading: a.imageUrl != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: Image.network(
+                                a.imageUrl!,
+                                width: 48,
+                                height: 48,
+                                fit: BoxFit.cover,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.campaign_rounded,
+                              color: AppColors.primary,
+                            ),
                       title: a.title,
                       subtitle: '${formatDay(a.createdAt)} · ${a.body ?? ''}',
                       actions: [

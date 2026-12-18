@@ -113,6 +113,16 @@ class CourseCard extends StatelessWidget {
                           : Colors.black87,
                     ),
                   ),
+                  if (course.isLive)
+                    const Positioned(
+                      top: 12,
+                      right: 12,
+                      child: _Badge(
+                        text: '● En direct',
+                        color: Colors.red,
+                        textColor: Colors.white,
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -8,19 +8,6 @@ import '../courses/courses_data.dart';
 import 'admin_data.dart';
 import 'admin_widgets.dart';
 
-const courseFields = [
-  FieldSpec('title', 'Titre', required: true),
-  FieldSpec('description', 'Description', lines: 4),
-  FieldSpec('cover_url', 'URL de l\'image de couverture'),
-  FieldSpec('price', 'Prix (0 = gratuit)', keyboard: TextInputType.number),
-  FieldSpec('currency', 'Devise (ex. USD, EUR, TND)'),
-  FieldSpec(
-    'is_published',
-    'Publiée (visible par les membres)',
-    kind: FieldKind.toggle,
-  ),
-];
-
 const lessonFields = [
   FieldSpec('title', 'Titre de la leçon', required: true),
   FieldSpec('video_url', 'Lien de la vidéo (YouTube, Vimeo…)'),
@@ -32,7 +19,42 @@ const lessonFields = [
   ),
 ];
 
+const courseFields = [
+  FieldSpec('title', 'Titre', required: true),
+  FieldSpec('description', 'Description', lines: 4),
+  FieldSpec(
+    'cover_url',
+    'Image de couverture / affiche',
+    kind: FieldKind.image,
+  ),
+  FieldSpec('price', 'Prix (0 = gratuit)', keyboard: TextInputType.number),
+  FieldSpec('currency', 'Devise (ex. USD, EUR, TND)'),
+  FieldSpec(
+    'is_live',
+    'Formation en direct (Google Meet)',
+    kind: FieldKind.toggle,
+  ),
+  FieldSpec('schedule_text', 'Horaires (ex. Lundi et mercredi, 18h-20h)'),
+  FieldSpec('meet_url', 'Lien Google Meet (réservé aux inscrits)'),
+  FieldSpec(
+    'is_published',
+    'Publiée (visible par les membres)',
+    kind: FieldKind.toggle,
+  ),
+];
+
 Future<void> editCourse(BuildContext context, WidgetRef ref, [Json? c]) async {
+  String? meet;
+  if (c != null) {
+    final p = await sb
+        .from('course_private')
+        .select('meet_url')
+        .eq('course_id', c['id'])
+        .maybeSingle();
+    meet = p?['meet_url'] as String?;
+  }
+  if (!context.mounted) return;
+
   final v = await showEditDialog(
     context,
     title: c == null ? 'Nouvelle formation' : 'Modifier la formation',
@@ -45,27 +67,48 @@ Future<void> editCourse(BuildContext context, WidgetRef ref, [Json? c]) async {
             'cover_url': c['cover_url'],
             'price': centsToPrice(c['price_cents']),
             'currency': c['currency'],
+            'is_live': c['is_live'],
+            'schedule_text': c['schedule_text'],
+            'meet_url': meet,
             'is_published': c['is_published'],
           },
   );
   if (v == null || !context.mounted) return;
+
   await guarded(context, () async {
     final cur = (v['currency'] as String).trim();
     final data = <String, dynamic>{
       'title': v['title'],
       'description': nn(v['description']),
-      'cover_url': nn(v['cover_url']),
+      'cover_url': v['cover_url'],
       'price_cents': priceToCents(v['price'] as String),
       'currency': cur.isEmpty ? 'USD' : cur.toUpperCase(),
+      'is_live': v['is_live'],
+      'schedule_text': nn(v['schedule_text']),
       'is_published': v['is_published'],
     };
+
+    final String id;
     if (c == null) {
-      await sb.from('courses').insert(data);
+      final row = await sb.from('courses').insert(data).select('id').single();
+      id = row['id'] as String;
     } else {
       await sb.from('courses').update(data).eq('id', c['id']);
-      ref.invalidate(adminCourseProvider(c['id']));
-      ref.invalidate(courseProvider(c['id']));
+      id = c['id'] as String;
+      ref.invalidate(adminCourseProvider(id));
+      ref.invalidate(courseProvider(id));
     }
+
+    final meetUrl = nn(v['meet_url']);
+    if (meetUrl == null) {
+      await sb.from('course_private').delete().eq('course_id', id);
+    } else {
+      await sb.from('course_private').upsert({
+        'course_id': id,
+        'meet_url': meetUrl,
+      });
+    }
+    ref.invalidate(meetUrlProvider(id));
     ref.invalidate(adminCoursesProvider);
     ref.invalidate(coursesProvider);
   });

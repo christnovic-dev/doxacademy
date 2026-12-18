@@ -30,13 +30,14 @@ class Webinar {
 
 class Announcement {
   final String id, title;
-  final String? body;
+  final String? body, imageUrl;
   final DateTime createdAt;
 
   Announcement.fromMap(Map<String, dynamic> m)
     : id = m['id'],
       title = m['title'],
       body = m['body'],
+      imageUrl = m['image_url'],
       createdAt = DateTime.parse(m['created_at']).toLocal();
 }
 

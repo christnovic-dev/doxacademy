@@ -1,9 +1,10 @@
-import 'package:doxacademy/core/format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/format.dart';
+import '../../core/upload.dart';
 import '../community/community_data.dart';
 
 // ---------- Utilitaires ----------
@@ -225,7 +226,7 @@ class AdminTile extends StatelessWidget {
 }
 
 // ---------- Dialogue de formulaire générique ----------
-enum FieldKind { text, datetime, toggle }
+enum FieldKind { text, datetime, toggle, image }
 
 class FieldSpec {
   final String key, label;
@@ -269,6 +270,7 @@ class _EditDialog extends StatefulWidget {
 class _EditDialogState extends State<_EditDialog> {
   final _c = <String, TextEditingController>{};
   final _v = <String, dynamic>{};
+  bool _uploading = false;
 
   @override
   void initState() {
@@ -282,6 +284,8 @@ class _EditDialogState extends State<_EditDialog> {
           _v[f.key] = init as DateTime?;
         case FieldKind.toggle:
           _v[f.key] = init == true;
+        case FieldKind.image:
+          _v[f.key] = init as String?;
       }
     }
   }
@@ -292,6 +296,18 @@ class _EditDialogState extends State<_EditDialog> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _upload(String key) async {
+    setState(() => _uploading = true);
+    try {
+      final url = await pickAndUploadImage();
+      if (url != null) setState(() => _v[key] = url);
+    } catch (e) {
+      if (mounted) snack(context, 'Échec de l\'envoi : $e');
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
   }
 
   Future<void> _pick(String key) async {
@@ -333,6 +349,8 @@ class _EditDialogState extends State<_EditDialog> {
           out[f.key] = _v[f.key];
         case FieldKind.toggle:
           out[f.key] = _v[f.key];
+        case FieldKind.image:
+          out[f.key] = _v[f.key];
       }
     }
     Navigator.pop(context, out);
@@ -373,6 +391,53 @@ class _EditDialogState extends State<_EditDialog> {
           value: _v[f.key] == true,
           onChanged: (x) => setState(() => _v[f.key] = x),
         );
+      case FieldKind.image:
+        final url = _v[f.key] as String?;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(f.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            if (url != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.network(
+                  url,
+                  height: 180,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(190, 46),
+                  ),
+                  onPressed: _uploading ? null : () => _upload(f.key),
+                  icon: _uploading
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.image_rounded, size: 18),
+                  label: Text(
+                    url == null ? 'Choisir une image' : 'Changer l\'image',
+                  ),
+                ),
+                if (url != null)
+                  TextButton(
+                    onPressed: () => setState(() => _v[f.key] = null),
+                    child: const Text('Retirer'),
+                  ),
+              ],
+            ),
+          ],
+        );
     }
   }
 
@@ -402,7 +467,7 @@ class _EditDialogState extends State<_EditDialog> {
       ),
       FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size(130, 46)),
-        onPressed: _submit,
+        onPressed: _uploading ? null : _submit,
         child: const Text('Enregistrer'),
       ),
     ],

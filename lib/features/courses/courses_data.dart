@@ -5,14 +5,17 @@ SupabaseClient get sb => Supabase.instance.client;
 
 class Course {
   final String id, title;
-  final String? description, coverUrl;
+  final String? description, coverUrl, scheduleText;
   final int priceCents;
   final String currency;
+  final bool isLive;
   Course.fromMap(Map<String, dynamic> m)
     : id = m['id'],
       title = m['title'],
       description = m['description'],
       coverUrl = m['cover_url'],
+      scheduleText = m['schedule_text'],
+      isLive = m['is_live'] ?? false,
       priceCents = m['price_cents'] ?? 0,
       currency = m['currency'] ?? 'USD';
 
@@ -97,4 +100,38 @@ final completedProvider = FutureProvider<Set<String>>((ref) async {
 final lessonProvider = FutureProvider.family<Lesson, String>((ref, id) async {
   final row = await sb.from('lessons').select().eq('id', id).single();
   return Lesson.fromMap(row);
+});
+
+/// Lien Google Meet : renvoie null si pas inscrit (la base refuse la lecture).
+final meetUrlProvider = FutureProvider.family<String?, String>((
+  ref,
+  courseId,
+) async {
+  final row = await sb
+      .from('course_private')
+      .select('meet_url')
+      .eq('course_id', courseId)
+      .maybeSingle();
+  return row?['meet_url'] as String?;
+});
+
+/// Statut de mes demandes d'inscription : {courseId: pending|approved|rejected}
+final myRequestsProvider = FutureProvider<Map<String, String>>((ref) async {
+  final uid = sb.auth.currentUser!.id;
+  final rows = await sb
+      .from('enrollment_requests')
+      .select('course_id, status')
+      .eq('user_id', uid);
+  return {
+    for (final r in rows) r['course_id'] as String: r['status'] as String,
+  };
+});
+
+final whatsappNumberProvider = FutureProvider<String?>((ref) async {
+  final row = await sb
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'whatsapp_number')
+      .maybeSingle();
+  return row?['value'] as String?;
 });
