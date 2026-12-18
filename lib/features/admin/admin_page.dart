@@ -51,8 +51,8 @@ class AdminPage extends StatelessWidget {
               child: TabBarView(
                 children: [
                   _DashboardTab(),
-                  AdminCoursesTab(),
                   AdminRequestsTab(),
+                  AdminCoursesTab(),
                   AdminWebinarsTab(),
                   AdminAnnouncementsTab(),
                   _ModerationTab(),
