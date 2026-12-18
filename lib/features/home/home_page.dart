@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/animations.dart';
 import '../../core/theme.dart';
 import '../announcements/announcements_page.dart';
 import '../webinars/webinar_card.dart';
@@ -32,63 +33,89 @@ class HomePage extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Salut $name 👋',
-                style: Theme.of(context).textTheme.headlineLarge,
+              FadeSlideIn(
+                child: Text(
+                  'Salut $name 👋',
+                  style: Theme.of(context).textTheme.headlineLarge,
+                ),
               ),
               const SizedBox(height: 6),
-              Text(
-                'Prêt à apprendre quelque chose de nouveau aujourd\'hui ?',
-                style: TextStyle(color: scheme.onSurfaceVariant),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 80),
+                child: Text(
+                  'Prêt à apprendre quelque chose de nouveau aujourd\'hui ?',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
               ),
               const SizedBox(height: 24),
-              const _HeroCard(),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 160),
+                child: const _HeroCard(),
+              ),
               const SizedBox(height: 32),
-              _SectionHeader(
-                title: 'Prochain webinaire',
-                onMore: () => context.go('/webinars'),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 260),
+                child: _SectionHeader(
+                  title: 'Prochain webinaire',
+                  onMore: () => context.go('/webinars'),
+                ),
               ),
               const SizedBox(height: 14),
-              webinars.when(
-                loading: () => const LinearProgressIndicator(),
-                error: (e, _) => Text('Erreur : $e'),
-                data: (all) {
-                  final next = all.where((w) => !w.isPast).toList();
-                  return next.isEmpty
-                      ? const _EmptyCard(
-                          icon: Icons.videocam_rounded,
-                          title: 'Aucun webinaire programmé',
-                          subtitle:
-                              'Les prochains événements apparaîtront ici.',
-                        )
-                      : WebinarCard(webinar: next.first);
-                },
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 320),
+                child: webinars.when(
+                  loading: () => const LinearProgressIndicator(),
+                  error: (e, _) => Text('Erreur : $e'),
+                  data: (all) {
+                    final next = all.where((w) => !w.isPast).toList();
+                    return next.isEmpty
+                        ? const _EmptyCard(
+                            icon: Icons.videocam_rounded,
+                            title: 'Aucun webinaire programmé',
+                            subtitle:
+                                'Les prochains événements apparaîtront ici.',
+                          )
+                        : HoverLift(child: WebinarCard(webinar: next.first));
+                  },
+                ),
               ),
               const SizedBox(height: 32),
-              _SectionHeader(
-                title: 'Dernières annonces',
-                onMore: () => context.go('/announcements'),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 400),
+                child: _SectionHeader(
+                  title: 'Dernières annonces',
+                  onMore: () => context.go('/announcements'),
+                ),
               ),
               const SizedBox(height: 14),
               announcements.when(
                 loading: () => const LinearProgressIndicator(),
                 error: (e, _) => Text('Erreur : $e'),
-                data: (list) => list.isEmpty
-                    ? const _EmptyCard(
-                        icon: Icons.campaign_rounded,
-                        title: 'Rien de nouveau pour le moment',
-                        subtitle:
-                            'Reste connecté, les annonces arrivent bientôt.',
-                      )
-                    : Column(
-                        children: [
-                          for (final a in list.take(3))
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 14),
-                              child: AnnouncementCard(item: a),
+                data: (list) {
+                  if (list.isEmpty) {
+                    return const _EmptyCard(
+                      icon: Icons.campaign_rounded,
+                      title: 'Rien de nouveau pour le moment',
+                      subtitle:
+                          'Reste connecté, les annonces arrivent bientôt.',
+                    );
+                  }
+                  final shown = list.take(3).toList();
+                  return Column(
+                    children: [
+                      for (var i = 0; i < shown.length; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: FadeSlideIn(
+                            delay: Duration(milliseconds: 460 + 80 * i),
+                            child: HoverLift(
+                              child: AnnouncementCard(item: shown[i]),
                             ),
-                        ],
-                      ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -102,6 +129,7 @@ class _SectionHeader extends StatelessWidget {
   final String title;
   final VoidCallback onMore;
   const _SectionHeader({required this.title, required this.onMore});
+
   @override
   Widget build(BuildContext context) => Row(
     children: [
@@ -115,6 +143,7 @@ class _SectionHeader extends StatelessWidget {
 
 class _HeroCard extends StatelessWidget {
   const _HeroCard();
+
   @override
   Widget build(BuildContext context) {
     return Container(

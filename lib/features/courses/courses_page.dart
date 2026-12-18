@@ -1,3 +1,4 @@
+import 'package:doxacademy/core/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -52,9 +53,14 @@ class CoursesPage extends ConsumerWidget {
                               crossAxisSpacing: 20,
                               mainAxisSpacing: 20,
                             ),
-                        itemBuilder: (_, i) => CourseCard(
-                          course: list[i],
-                          enrolled: enrolled.contains(list[i].id),
+                        itemBuilder: (_, i) => FadeSlideIn(
+                          delay: Duration(milliseconds: 70 * i),
+                          child: HoverLift(
+                            child: CourseCard(
+                              course: list[i],
+                              enrolled: enrolled.contains(list[i].id),
+                            ),
+                          ),
                         ),
                       ),
               ),

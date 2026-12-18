@@ -1,19 +1,22 @@
 import 'dart:async';
 
-import 'package:doxacademy/core/app_shell.dart';
-import 'package:doxacademy/features/announcements/announcements_page.dart';
-import 'package:doxacademy/features/community/community_page.dart';
-import 'package:doxacademy/features/community/post_detail_page.dart';
-import 'package:doxacademy/features/courses/course_detail_page.dart';
-import 'package:doxacademy/features/courses/courses_page.dart';
-import 'package:doxacademy/features/courses/lesson_page.dart';
-import 'package:doxacademy/features/webinars/webinars_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../features/admin/admin_courses.dart';
+import '../features/admin/admin_page.dart';
+import '../features/announcements/announcements_page.dart';
 import '../features/auth/login_page.dart';
+import '../features/community/community_page.dart';
+import '../features/community/post_detail_page.dart';
+import '../features/courses/course_detail_page.dart';
+import '../features/courses/courses_page.dart';
+import '../features/courses/lesson_page.dart';
 import '../features/home/home_page.dart';
+import '../features/webinars/webinars_page.dart';
+import 'animations.dart';
+import 'app_shell.dart';
 
 class _AuthRefresh extends ChangeNotifier {
   late final StreamSubscription _sub;
@@ -44,29 +47,54 @@ final appRouter = GoRouter(
     ShellRoute(
       builder: (_, __, child) => AppShell(child: child),
       routes: [
-        GoRoute(path: '/', builder: (_, __) => const HomePage()),
-        GoRoute(path: '/courses', builder: (_, __) => const CoursesPage()),
+        GoRoute(
+          path: '/',
+          pageBuilder: (_, s) => fadePage(s, const HomePage()),
+        ),
+        GoRoute(
+          path: '/courses',
+          pageBuilder: (_, s) => fadePage(s, const CoursesPage()),
+        ),
         GoRoute(
           path: '/courses/:id',
-          builder: (_, s) =>
-              CourseDetailPage(courseId: s.pathParameters['id']!),
+          pageBuilder: (_, s) =>
+              fadePage(s, CourseDetailPage(courseId: s.pathParameters['id']!)),
         ),
         GoRoute(
           path: '/courses/:id/lessons/:lessonId',
-          builder: (_, s) => LessonPage(
-            courseId: s.pathParameters['id']!,
-            lessonId: s.pathParameters['lessonId']!,
+          pageBuilder: (_, s) => fadePage(
+            s,
+            LessonPage(
+              courseId: s.pathParameters['id']!,
+              lessonId: s.pathParameters['lessonId']!,
+            ),
           ),
         ),
-        GoRoute(path: '/webinars', builder: (_, __) => const WebinarsPage()),
+        GoRoute(
+          path: '/webinars',
+          pageBuilder: (_, s) => fadePage(s, const WebinarsPage()),
+        ),
         GoRoute(
           path: '/announcements',
-          builder: (_, __) => const AnnouncementsPage(),
+          pageBuilder: (_, s) => fadePage(s, const AnnouncementsPage()),
         ),
-        GoRoute(path: '/community', builder: (_, __) => const CommunityPage()),
+        GoRoute(
+          path: '/community',
+          pageBuilder: (_, s) => fadePage(s, const CommunityPage()),
+        ),
         GoRoute(
           path: '/community/:id',
-          builder: (_, s) => PostDetailPage(postId: s.pathParameters['id']!),
+          pageBuilder: (_, s) =>
+              fadePage(s, PostDetailPage(postId: s.pathParameters['id']!)),
+        ),
+        GoRoute(
+          path: '/admin',
+          pageBuilder: (_, s) => fadePage(s, const AdminPage()),
+        ),
+        GoRoute(
+          path: '/admin/courses/:id',
+          pageBuilder: (_, s) =>
+              fadePage(s, AdminCoursePage(courseId: s.pathParameters['id']!)),
         ),
       ],
     ),

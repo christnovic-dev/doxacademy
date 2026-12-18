@@ -111,9 +111,12 @@ class CourseDetailPage extends ConsumerWidget {
                   if (enrolled) ...[
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 8,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: progress),
+                        duration: const Duration(milliseconds: 700),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, v, __) =>
+                            LinearProgressIndicator(value: v, minHeight: 8),
                       ),
                     ),
                     const SizedBox(height: 6),

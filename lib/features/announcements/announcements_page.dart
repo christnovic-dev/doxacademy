@@ -1,3 +1,4 @@
+import 'package:doxacademy/core/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -106,10 +107,15 @@ class AnnouncementsPage extends ConsumerWidget {
                       ? const Text('Aucune annonce pour le moment.')
                       : Column(
                           children: [
-                            for (final a in list)
+                            for (var i = 0; i < list.length; i++)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 14),
-                                child: AnnouncementCard(item: a),
+                                child: FadeSlideIn(
+                                  delay: Duration(milliseconds: 70 * i),
+                                  child: HoverLift(
+                                    child: AnnouncementCard(item: list[i]),
+                                  ),
+                                ),
                               ),
                           ],
                         ),

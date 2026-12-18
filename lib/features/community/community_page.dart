@@ -1,3 +1,4 @@
+import 'package:doxacademy/core/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -113,10 +114,13 @@ class _CommunityPageState extends ConsumerState<CommunityPage> {
                     }
                     return Column(
                       children: [
-                        for (final p in list)
+                        for (var i = 0; i < list.length; i++)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 14),
-                            child: _PostCard(post: p),
+                            child: FadeSlideIn(
+                              delay: Duration(milliseconds: 60 * i),
+                              child: HoverLift(child: _PostCard(post: list[i])),
+                            ),
                           ),
                       ],
                     );

@@ -1,6 +1,9 @@
-import 'package:doxacademy/core/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../core/animations.dart';
+import '../../core/theme.dart';
+import '../../core/theme_controller.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -15,6 +18,14 @@ class _LoginPageState extends State<LoginPage> {
   bool _signUp = false, _loading = false;
 
   SupabaseClient get _sb => Supabase.instance.client;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    _name.dispose();
+    super.dispose();
+  }
 
   Future<void> _submit() async {
     setState(() => _loading = true);
@@ -50,7 +61,6 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _google() => _sb.auth.signInWithOAuth(OAuthProvider.google);
 
-  @override
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.of(context).size.width >= 900;
@@ -118,8 +128,8 @@ class _LoginPageState extends State<LoginPage> {
                     : Text(_signUp ? 'Créer mon compte' : 'Se connecter'),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: const [
+              const Row(
+                children: [
                   Expanded(child: Divider()),
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12),
@@ -197,14 +207,40 @@ class _LoginPageState extends State<LoginPage> {
     );
 
     return Scaffold(
-      body: wide
-          ? Row(
-              children: [
-                Expanded(flex: 5, child: brand),
-                Expanded(flex: 4, child: form),
-              ],
-            )
-          : form,
+      body: Stack(
+        children: [
+          wide
+              ? Row(
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: FadeSlideIn(
+                        dx: -40,
+                        dy: 0,
+                        duration: const Duration(milliseconds: 700),
+                        child: brand,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 4,
+                      child: FadeSlideIn(
+                        dx: 40,
+                        dy: 0,
+                        delay: const Duration(milliseconds: 150),
+                        duration: const Duration(milliseconds: 700),
+                        child: form,
+                      ),
+                    ),
+                  ],
+                )
+              : FadeSlideIn(child: form),
+          const Positioned(
+            top: 12,
+            right: 12,
+            child: SafeArea(child: ThemeToggleButton()),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../features/community/community_data.dart';
+import 'animations.dart';
 import 'theme.dart';
+import 'theme_controller.dart';
 
 class _Nav {
   final String path, label;
@@ -18,42 +22,59 @@ const _items = [
   _Nav('/announcements', 'Annonces', Icons.campaign_rounded),
 ];
 
-class AppShell extends StatelessWidget {
+const _adminItem = _Nav('/admin', 'Admin', Icons.admin_panel_settings_rounded);
+
+String _userName() {
+  final user = Supabase.instance.client.auth.currentUser;
+  return (user?.userMetadata?['full_name'] as String?) ?? user?.email ?? '';
+}
+
+class AppShell extends ConsumerWidget {
   final Widget child;
   const AppShell({super.key, required this.child});
 
-  int _index(BuildContext context) {
+  int _index(BuildContext context, List<_Nav> items) {
     final loc = GoRouterState.of(context).matchedLocation;
-    final i = _items.indexWhere(
+    final i = items.indexWhere(
       (e) => e.path == '/' ? loc == '/' : loc.startsWith(e.path),
     );
     return i < 0 ? 0 : i;
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final admin = ref.watch(isAdminProvider).value ?? false;
     final wide = MediaQuery.of(context).size.width >= 900;
-    final index = _index(context);
+    final items = admin ? [..._items, _adminItem] : _items;
+    final index = _index(context, items);
 
     if (!wide) {
       return Scaffold(
-        appBar: AppBar(title: const _Logo()),
-        body: child,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: index,
-          onDestinationSelected: (i) => context.go(_items[i].path),
-          destinations: [
-            for (final e in _items)
-              NavigationDestination(icon: Icon(e.icon), label: e.label),
+        appBar: AppBar(
+          title: const _Logo(),
+          actions: [
+            const ThemeToggleButton(),
+            Builder(
+              builder: (ctx) => Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: IconButton.filledTonal(
+                  tooltip: 'Menu',
+                  icon: const Icon(Icons.menu_rounded),
+                  onPressed: () => Scaffold.of(ctx).openEndDrawer(),
+                ),
+              ),
+            ),
           ],
         ),
+        endDrawer: _MobileMenu(items: items, index: index),
+        body: child,
       );
     }
 
     return Scaffold(
       body: Row(
         children: [
-          _Sidebar(index: index),
+          _Sidebar(items: items, index: index),
           Expanded(child: child),
         ],
       ),
@@ -63,6 +84,7 @@ class AppShell extends StatelessWidget {
 
 class _Logo extends StatelessWidget {
   const _Logo();
+
   @override
   Widget build(BuildContext context) {
     return Row(
@@ -88,17 +110,61 @@ class _Logo extends StatelessWidget {
   }
 }
 
-class _Sidebar extends StatelessWidget {
-  final int index;
-  const _Sidebar({required this.index});
+class _UserTile extends StatelessWidget {
+  final VoidCallback? beforeLogout;
+  const _UserTile({this.beforeLogout});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final user = Supabase.instance.client.auth.currentUser;
-    final name =
-        (user?.userMetadata?['full_name'] as String?) ?? user?.email ?? '';
+    final name = _userName();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: AppColors.primary,
+            child: Text(
+              name.isNotEmpty ? name[0].toUpperCase() : '?',
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          const ThemeToggleButton(),
+          IconButton(
+            tooltip: 'Déconnexion',
+            icon: const Icon(Icons.logout_rounded, size: 20),
+            onPressed: () {
+              beforeLogout?.call();
+              Supabase.instance.client.auth.signOut();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
 
+// ---------- Sidebar (ordinateur) ----------
+class _Sidebar extends StatelessWidget {
+  final List<_Nav> items;
+  final int index;
+  const _Sidebar({required this.items, required this.index});
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: 270,
       padding: const EdgeInsets.all(20),
@@ -113,49 +179,80 @@ class _Sidebar extends StatelessWidget {
         children: [
           const _Logo(),
           const SizedBox(height: 32),
-          for (var i = 0; i < _items.length; i++)
+          for (var i = 0; i < items.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: _SidebarItem(
-                item: _items[i],
+                item: items[i],
                 selected: i == index,
-                onTap: () => context.go(_items[i].path),
+                onTap: () => context.go(items[i].path),
               ),
             ),
           const Spacer(),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: scheme.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: AppColors.primary,
-                  child: Text(
-                    name.isNotEmpty ? name[0].toUpperCase() : '?',
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Déconnexion',
-                  icon: const Icon(Icons.logout_rounded, size: 20),
-                  onPressed: () => Supabase.instance.client.auth.signOut(),
-                ),
-              ],
-            ),
-          ),
+          const _UserTile(),
         ],
+      ),
+    );
+  }
+}
+
+// ---------- Menu latéral (téléphone) ----------
+class _MobileMenu extends StatelessWidget {
+  final List<_Nav> items;
+  final int index;
+  const _MobileMenu({required this.items, required this.index});
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      width: 310,
+      backgroundColor: Theme.of(context).cardTheme.color,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.horizontal(left: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(child: _Logo()),
+                  IconButton(
+                    tooltip: 'Fermer',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              for (var i = 0; i < items.length; i++)
+                FadeSlideIn(
+                  delay: Duration(milliseconds: 80 + i * 55),
+                  dx: 30,
+                  dy: 0,
+                  duration: const Duration(milliseconds: 400),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: _SidebarItem(
+                      item: items[i],
+                      selected: i == index,
+                      onTap: () {
+                        Navigator.pop(context); // ferme le menu
+                        context.go(items[i].path);
+                      },
+                    ),
+                  ),
+                ),
+              const Spacer(),
+              FadeSlideIn(
+                delay: Duration(milliseconds: 120 + items.length * 55),
+                child: _UserTile(beforeLogout: () => Navigator.pop(context)),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -178,7 +275,8 @@ class _SidebarItem extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
         decoration: BoxDecoration(
           gradient: selected ? AppColors.gradient : null,

@@ -90,12 +90,15 @@ final repliesProvider = FutureProvider.family<List<Reply>, String>((
   return list;
 });
 
+final authUserIdProvider = StreamProvider<String?>((ref) async* {
+  yield _sb.auth.currentUser?.id;
+  yield* _sb.auth.onAuthStateChange.map((e) => e.session?.user.id).distinct();
+});
+
 final isAdminProvider = FutureProvider<bool>((ref) async {
-  final row = await _sb
-      .from('profiles')
-      .select('role')
-      .eq('id', myUserId!)
-      .single();
+  final uid = ref.watch(authUserIdProvider).value ?? myUserId;
+  if (uid == null) return false;
+  final row = await _sb.from('profiles').select('role').eq('id', uid).single();
   return row['role'] == 'admin';
 });
 

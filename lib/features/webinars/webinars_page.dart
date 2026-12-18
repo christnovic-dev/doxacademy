@@ -1,3 +1,4 @@
+import 'package:doxacademy/core/animations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -59,10 +60,15 @@ class WebinarsPage extends ConsumerWidget {
                             'Aucun webinaire programmé pour le moment.',
                             style: TextStyle(color: scheme.onSurfaceVariant),
                           ),
-                        for (final w in upcoming)
+                        for (var i = 0; i < upcoming.length; i++)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 14),
-                            child: WebinarCard(webinar: w),
+                            child: FadeSlideIn(
+                              delay: Duration(milliseconds: 70 * i),
+                              child: HoverLift(
+                                child: WebinarCard(webinar: upcoming[i]),
+                              ),
+                            ),
                           ),
                         if (past.isNotEmpty) ...[
                           const SizedBox(height: 20),
@@ -71,10 +77,15 @@ class WebinarsPage extends ConsumerWidget {
                             style: Theme.of(context).textTheme.titleLarge,
                           ),
                           const SizedBox(height: 14),
-                          for (final w in past)
+                          for (var i = 0; i < past.length; i++)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 14),
-                              child: WebinarCard(webinar: w),
+                              child: FadeSlideIn(
+                                delay: Duration(milliseconds: 70 * i),
+                                child: HoverLift(
+                                  child: WebinarCard(webinar: upcoming[i]),
+                                ),
+                              ),
                             ),
                         ],
                       ],
