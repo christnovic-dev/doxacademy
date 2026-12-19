@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:doxacademy/features/colab/colab_page.dart';
+import 'package:doxacademy/features/colab/project_detail_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -95,6 +97,22 @@ final appRouter = GoRouter(
           path: '/admin/courses/:id',
           pageBuilder: (_, s) =>
               fadePage(s, AdminCoursePage(courseId: s.pathParameters['id']!)),
+        ),
+        GoRoute(
+          path: '/collab',
+          pageBuilder: (_, s) => fadePage(
+            s,
+            CollabPage(
+              initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0,
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/collab/projects/:id',
+          pageBuilder: (_, s) => fadePage(
+            s,
+            ProjectDetailPage(projectId: s.pathParameters['id']!),
+          ),
         ),
       ],
     ),

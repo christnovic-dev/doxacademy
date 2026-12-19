@@ -19,6 +19,7 @@ const _items = [
   _Nav('/courses', 'Formations', Icons.play_circle_rounded),
   _Nav('/webinars', 'Webinaires', Icons.videocam_rounded),
   _Nav('/community', 'Communauté', Icons.forum_rounded),
+  _Nav('/collab', 'Collaborer', Icons.diversity_3_rounded),
   _Nav('/announcements', 'Annonces', Icons.campaign_rounded),
 ];
 
