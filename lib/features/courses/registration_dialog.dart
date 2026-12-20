@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../membership/membership_data.dart';
 import 'courses_data.dart';
 
 Future<void> showRegistrationDialog(BuildContext context, Course course) =>
@@ -26,9 +27,13 @@ class _RegistrationDialogState extends ConsumerState<_RegistrationDialog> {
     final c = widget.course;
     final user = sb.auth.currentUser;
     final name = (user?.userMetadata?['full_name'] as String?) ?? '';
-    final msg =
+    final disc = ref.read(myDiscountProvider).value ?? 0;
+    final priceTxt = disc > 0
+        ? '${discountedLabel(c, disc)} (tarif membre -$disc %)'
+        : c.priceLabel;
+    final text =
         'Bonjour, je souhaite m\'inscrire à la formation '
-        '« ${c.title} » (${c.priceLabel}).\n'
+        '« ${c.title} » ($priceTxt).\n'
         'Nom : $name\nEmail : ${user?.email ?? ''}';
     final digits = number.replaceAll(RegExp(r'[^0-9]'), '');
     final messenger = ScaffoldMessenger.of(context);
@@ -36,7 +41,7 @@ class _RegistrationDialogState extends ConsumerState<_RegistrationDialog> {
     // On ouvre WhatsApp tout de suite : le navigateur bloque les
     // ouvertures de fenêtre faites après une attente réseau.
     launchUrl(
-      Uri.parse('https://wa.me/$digits?text=${Uri.encodeComponent(msg)}'),
+      Uri.parse('https://wa.me/$digits?text=${Uri.encodeComponent(text)}'),
       webOnlyWindowName: '_blank',
     );
 
@@ -66,9 +71,14 @@ class _RegistrationDialogState extends ConsumerState<_RegistrationDialog> {
     final c = widget.course;
     final number = ref.watch(whatsappNumberProvider).value;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final disc = ref.watch(myDiscountProvider).value ?? 0;
 
     return AlertDialog(
-      title: Text('S\'inscrire · ${c.priceLabel}'),
+      title: Text(
+        disc > 0
+            ? 'S\'inscrire · ${discountedLabel(c, disc)}'
+            : 'S\'inscrire · ${c.priceLabel}',
+      ),
       content: SizedBox(
         width: 480,
         child: Column(
@@ -79,6 +89,16 @@ class _RegistrationDialogState extends ConsumerState<_RegistrationDialog> {
               c.title,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
+            if (disc > 0) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Tarif membre -$disc % appliqué (au lieu de ${c.priceLabel}).',
+                style: const TextStyle(
+                  color: Colors.green,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
             const SizedBox(height: 6),
             Text(
               'Choisis ton mode de paiement :',

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:doxacademy/features/colab/colab_page.dart';
 import 'package:doxacademy/features/colab/project_detail_page.dart';
+import 'package:doxacademy/features/membership/membership_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -113,6 +114,10 @@ final appRouter = GoRouter(
             s,
             ProjectDetailPage(projectId: s.pathParameters['id']!),
           ),
+        ),
+        GoRoute(
+          path: '/membership',
+          pageBuilder: (_, s) => fadePage(s, const MembershipPage()),
         ),
       ],
     ),
