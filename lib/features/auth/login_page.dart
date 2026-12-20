@@ -138,12 +138,13 @@ class _LoginPageState extends State<LoginPage> {
                   Expanded(child: Divider()),
                 ],
               ),
-              const SizedBox(height: 12),
+              /*const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _google,
                 icon: const Icon(Icons.g_mobiledata_rounded, size: 30),
                 label: const Text('Continuer avec Google'),
               ),
+              */
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => setState(() => _signUp = !_signUp),
