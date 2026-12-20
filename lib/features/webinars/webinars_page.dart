@@ -83,7 +83,7 @@ class WebinarsPage extends ConsumerWidget {
                               child: FadeSlideIn(
                                 delay: Duration(milliseconds: 70 * i),
                                 child: HoverLift(
-                                  child: WebinarCard(webinar: upcoming[i]),
+                                  child: WebinarCard(webinar: past[i]),
                                 ),
                               ),
                             ),
