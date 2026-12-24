@@ -1,3 +1,4 @@
+import 'package:doxacademy/features/engagement/engagement_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -51,6 +52,13 @@ class HomePage extends ConsumerWidget {
               FadeSlideIn(
                 delay: const Duration(milliseconds: 160),
                 child: const _HeroCard(),
+              ),
+              const SizedBox(height: 16),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 200),
+                child: HoverLift(
+                  child: ProgressCard(onTap: () => context.go('/progress')),
+                ),
               ),
               const SizedBox(height: 32),
               FadeSlideIn(

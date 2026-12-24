@@ -1,3 +1,4 @@
+import 'package:doxacademy/features/career/career_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -20,10 +21,22 @@ class LessonPage extends ConsumerWidget {
             .eq('user_id', uid)
             .eq('lesson_id', lessonId);
       } else {
+        final before = (await ref.read(myCertificatesProvider.future)).length;
         await sb.from('lesson_progress').upsert({
           'user_id': uid,
           'lesson_id': lessonId,
         }, ignoreDuplicates: true);
+        ref.invalidate(myCertificatesProvider);
+        final after = (await ref.read(myCertificatesProvider.future)).length;
+        if (after > before && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                '🎓 Formation terminée ! Ton certificat t\'attend dans Carrière.',
+              ),
+            ),
+          );
+        }
       }
       ref.invalidate(completedProvider);
     } on PostgrestException catch (e) {

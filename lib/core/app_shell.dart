@@ -1,3 +1,4 @@
+import 'package:doxacademy/features/engagement/engagement_data.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +22,8 @@ const _items = [
   _Nav('/community', 'Communauté', Icons.forum_rounded),
   _Nav('/collab', 'Collaborer', Icons.diversity_3_rounded),
   _Nav('/membership', 'Ma carte', Icons.card_membership_rounded),
+  _Nav('/progress', 'Progression', Icons.emoji_events_rounded),
+  _Nav('/career', 'Carrière', Icons.work_rounded),
   _Nav('/announcements', 'Annonces', Icons.campaign_rounded),
 ];
 
@@ -45,6 +48,7 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(activityProvider); // met à jour la série et les points du jour
     final admin = ref.watch(isAdminProvider).value ?? false;
     final wide = MediaQuery.of(context).size.width >= 900;
     final items = admin ? [..._items, _adminItem] : _items;
@@ -181,16 +185,23 @@ class _Sidebar extends StatelessWidget {
         children: [
           const _Logo(),
           const SizedBox(height: 32),
-          for (var i = 0; i < items.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: _SidebarItem(
-                item: items[i],
-                selected: i == index,
-                onTap: () => context.go(items[i].path),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6),
+                      child: _SidebarItem(
+                        item: items[i],
+                        selected: i == index,
+                        onTap: () => context.go(items[i].path),
+                      ),
+                    ),
+                ],
               ),
             ),
-          const Spacer(),
+          ),
           const _UserTile(),
         ],
       ),

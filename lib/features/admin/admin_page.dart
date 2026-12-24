@@ -1,5 +1,7 @@
 import 'package:doxacademy/core/animations.dart';
+import 'package:doxacademy/features/admin/admin_challenges.dart';
 import 'package:doxacademy/features/admin/admin_collab.dart';
+import 'package:doxacademy/features/admin/admin_jobs.dart';
 import 'package:doxacademy/features/admin/admin_membership.dart';
 import 'package:doxacademy/features/admin/admin_requests.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +23,7 @@ class AdminPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return AdminGuard(
       child: DefaultTabController(
-        length: 8,
+        length: 10,
         child: Column(
           children: [
             Padding(
@@ -48,6 +50,8 @@ class AdminPage extends StatelessWidget {
                   Tab(text: 'Modération'),
                   Tab(text: 'Collaboration'),
                   Tab(text: 'Adhésions'),
+                  Tab(text: 'Défis'),
+                  Tab(text: 'Emplois'),
                 ],
               ),
             ),
@@ -62,6 +66,8 @@ class AdminPage extends StatelessWidget {
                   _ModerationTab(),
                   AdminCollabTab(),
                   AdminMembershipTab(),
+                  AdminChallengesTab(),
+                  AdminJobsTab(),
                 ],
               ),
             ),
