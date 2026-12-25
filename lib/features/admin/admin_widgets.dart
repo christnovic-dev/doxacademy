@@ -226,7 +226,7 @@ class AdminTile extends StatelessWidget {
 }
 
 // ---------- Dialogue de formulaire générique ----------
-enum FieldKind { text, datetime, toggle, image }
+enum FieldKind { text, datetime, toggle, image, choice }
 
 class FieldSpec {
   final String key, label;
@@ -234,6 +234,7 @@ class FieldSpec {
   final int lines;
   final bool required;
   final TextInputType? keyboard;
+  final Map<String, String>? options;
   const FieldSpec(
     this.key,
     this.label, {
@@ -241,6 +242,7 @@ class FieldSpec {
     this.lines = 1,
     this.required = false,
     this.keyboard,
+    this.options,
   });
 }
 
@@ -286,6 +288,8 @@ class _EditDialogState extends State<_EditDialog> {
           _v[f.key] = init == true;
         case FieldKind.image:
           _v[f.key] = init as String?;
+        case FieldKind.choice:
+          _v[f.key] = (init as String?) ?? f.options!.keys.first;
       }
     }
   }
@@ -350,6 +354,8 @@ class _EditDialogState extends State<_EditDialog> {
         case FieldKind.toggle:
           out[f.key] = _v[f.key];
         case FieldKind.image:
+          out[f.key] = _v[f.key];
+        case FieldKind.choice:
           out[f.key] = _v[f.key];
       }
     }
@@ -433,6 +439,26 @@ class _EditDialogState extends State<_EditDialog> {
                   TextButton(
                     onPressed: () => setState(() => _v[f.key] = null),
                     child: const Text('Retirer'),
+                  ),
+              ],
+            ),
+          ],
+        );
+      case FieldKind.choice:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(f.label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final e in f.options!.entries)
+                  ChoiceChip(
+                    label: Text(e.value),
+                    selected: _v[f.key] == e.key,
+                    onSelected: (_) => setState(() => _v[f.key] = e.key),
                   ),
               ],
             ),

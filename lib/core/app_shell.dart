@@ -17,6 +17,7 @@ class _Nav {
 
 const _items = [
   _Nav('/', 'Accueil', Icons.home_rounded),
+  _Nav('/discover', 'Découvertes', Icons.explore_rounded),
   _Nav('/courses', 'Formations', Icons.play_circle_rounded),
   _Nav('/webinars', 'Webinaires', Icons.videocam_rounded),
   _Nav('/community', 'Communauté', Icons.forum_rounded),

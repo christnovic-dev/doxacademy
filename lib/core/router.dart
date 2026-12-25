@@ -4,6 +4,8 @@ import 'package:doxacademy/features/career/career_page.dart';
 import 'package:doxacademy/features/career/publics_pages.dart';
 import 'package:doxacademy/features/colab/colab_page.dart';
 import 'package:doxacademy/features/colab/project_detail_page.dart';
+import 'package:doxacademy/features/discover/article_page.dart';
+import 'package:doxacademy/features/discover/discover_page.dart';
 import 'package:doxacademy/features/engagement/engagement_page.dart';
 import 'package:doxacademy/features/membership/membership_page.dart';
 import 'package:flutter/foundation.dart';
@@ -144,6 +146,15 @@ final appRouter = GoRouter(
               initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0,
             ),
           ),
+        ),
+        GoRoute(
+          path: '/discover',
+          pageBuilder: (_, s) => fadePage(s, const DiscoverPage()),
+        ),
+        GoRoute(
+          path: '/discover/:id',
+          pageBuilder: (_, s) =>
+              fadePage(s, ArticlePage(articleId: s.pathParameters['id']!)),
         ),
       ],
     ),

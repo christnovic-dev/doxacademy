@@ -1,3 +1,5 @@
+import 'package:doxacademy/features/discover/discover_data.dart';
+import 'package:doxacademy/features/discover/discover_page.dart';
 import 'package:doxacademy/features/engagement/engagement_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -60,6 +62,36 @@ class HomePage extends ConsumerWidget {
                   child: ProgressCard(onTap: () => context.go('/progress')),
                 ),
               ),
+              const SizedBox(height: 32),
+              _SectionHeader(
+                title: 'Dernières découvertes',
+                onMore: () => context.go('/discover'),
+              ),
+              const SizedBox(height: 14),
+              ref
+                  .watch(articlesProvider)
+                  .when(
+                    loading: () => const LinearProgressIndicator(),
+                    error: (_, __) => const SizedBox.shrink(),
+                    data: (list) => list.isEmpty
+                        ? const SizedBox.shrink()
+                        : SizedBox(
+                            height: 370,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: list.take(5).length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: 16),
+                              itemBuilder: (_, i) => SizedBox(
+                                width: 300,
+                                child: ArticleCard(
+                                  article: list[i],
+                                  saved: false,
+                                ),
+                              ),
+                            ),
+                          ),
+                  ),
               const SizedBox(height: 32),
               FadeSlideIn(
                 delay: const Duration(milliseconds: 260),
