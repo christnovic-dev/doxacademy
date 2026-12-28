@@ -29,6 +29,11 @@ jobs:
       - name: Build Flutter Web
         run: flutter build web --release --base-href /doxacademy/
 
+      - name: Include privacy policy page
+        run: |
+          mkdir -p build/web/privacy-policy
+          cp privacy-policy/index.html build/web/privacy-policy/index.html
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
