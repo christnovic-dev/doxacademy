@@ -27,38 +27,57 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _submit() async {
+    if (_loading) return; // évite un double envoi avec la touche Entrée
+
+    final email = _email.text.trim();
+    final password = _password.text;
+    final name = _name.text.trim();
+
+    if (email.isEmpty || password.isEmpty || (_signUp && name.isEmpty)) {
+      _showMessage('Remplis tous les champs.');
+      return;
+    }
+
     setState(() => _loading = true);
     try {
       if (_signUp) {
-        await _sb.auth.signUp(
-          email: _email.text.trim(),
-          password: _password.text,
-          data: {'full_name': _name.text.trim()},
+        final res = await _sb.auth.signUp(
+          email: email,
+          password: password,
+          data: {'full_name': name},
         );
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Vérifie ta boîte mail pour confirmer ton compte.'),
-            ),
-          );
+        // Pas de session : la confirmation par e-mail est attendue
+        if (res.session == null) {
+          _showMessage('Vérifie ta boîte mail pour confirmer ton compte.');
         }
       } else {
-        await _sb.auth.signInWithPassword(
-          email: _email.text.trim(),
-          password: _password.text,
-        );
+        await _sb.auth.signInWithPassword(email: email, password: password);
       }
+    } on AuthRetryableFetchException catch (e) {
+      // À garder AVANT AuthException
+      debugPrint('Erreur réseau ou serveur : ${e.message}');
+      _showMessage(
+        'Connexion au serveur impossible. Vérifie ton réseau et réessaie.',
+      );
     } on AuthException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message)));
-      }
+      _showMessage(e.message);
+    } catch (e) {
+      debugPrint('Erreur inattendue : $e');
+      _showMessage('Une erreur est survenue. Réessaie.');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
+  // Conservé pour réactiver le bouton Google plus tard
+  // ignore: unused_element
   Future<void> _google() => _sb.auth.signInWithOAuth(OAuthProvider.google);
 
   @override
