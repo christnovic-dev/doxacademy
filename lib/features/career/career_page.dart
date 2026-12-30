@@ -45,7 +45,7 @@ class CareerPage extends StatelessWidget {
               tabs: [
                 Tab(text: 'Emplois & stages'),
                 Tab(text: 'Mes certificats'),
-                Tab(text: 'Mon profil'),
+                // Tab(text: 'Mon profil'),
               ],
             ),
           ),
